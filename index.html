@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Velnora — Launch Tracker</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f7f6f3; color: #1a1a1a; font-size: 14px; line-height: 1.5; }
+
+.header { background: #1a1a1a; color: #fff; padding: 20px 24px 16px; }
+.header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.logo { font-size: 20px; font-weight: 600; letter-spacing: 0.08em; }
+.logo span { color: #c8b97a; }
+.launch-badge { font-size: 11px; background: rgba(200,185,122,0.2); color: #c8b97a; border: 0.5px solid rgba(200,185,122,0.4); padding: 3px 10px; border-radius: 20px; }
+.week-label { font-size: 12px; color: rgba(255,255,255,0.5); margin-bottom: 6px; }
+.phase-bar-track { background: rgba(255,255,255,0.1); border-radius: 4px; height: 6px; }
+.phase-bar-fill { background: linear-gradient(90deg, #c8b97a, #e8d89a); border-radius: 4px; height: 6px; width: 8.33%; transition: width 0.6s; }
+.phase-labels { display: flex; justify-content: space-between; margin-top: 5px; font-size: 10px; color: rgba(255,255,255,0.3); }
+
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: #e5e3de; border-bottom: 1px solid #e5e3de; }
+.stat { background: #fff; padding: 14px 16px; }
+.stat-val { font-size: 22px; font-weight: 600; color: #1a1a1a; line-height: 1; }
+.stat-lbl { font-size: 11px; color: #888; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+.main { padding: 20px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.full-width { grid-column: 1 / -1; }
+
+.card { background: #fff; border: 0.5px solid #e0ddd8; border-radius: 10px; overflow: hidden; }
+.card-header { padding: 12px 16px; border-bottom: 0.5px solid #f0ede8; display: flex; align-items: center; justify-content: space-between; }
+.card-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #555; }
+.card-body { padding: 14px 16px; }
+
+.week-tabs { display: flex; gap: 4px; padding: 12px 16px 0; }
+.week-tab { font-size: 11px; padding: 4px 12px; border-radius: 20px; cursor: pointer; border: 0.5px solid transparent; color: #888; transition: all 0.15s; }
+.week-tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+.week-tab:hover:not(.active) { border-color: #ccc; color: #333; }
+
+.day-block { margin-bottom: 14px; }
+.day-title { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.day-dot { width: 7px; height: 7px; border-radius: 50%; }
+.dot-done { background: #3a9e6f; }
+.dot-active { background: #c8b97a; }
+.dot-pending { background: #ddd; }
+
+.task-item { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid #f5f3f0; }
+.task-item:last-child { border-bottom: none; }
+.task-check { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; font-size: 9px; }
+.check-done { background: #3a9e6f; color: #fff; }
+.check-active { background: #fff; border: 1.5px solid #c8b97a; }
+.check-pending { background: #fff; border: 1.5px solid #ddd; }
+.task-text { font-size: 13px; line-height: 1.4; }
+.task-text.done { color: #aaa; text-decoration: line-through; }
+.task-text.active { color: #1a1a1a; font-weight: 500; }
+.task-text.pending { color: #666; }
+.task-tag { font-size: 10px; padding: 1px 6px; border-radius: 3px; font-weight: 500; flex-shrink: 0; margin-top: 2px; }
+.tag-legal-in { background: #fef3e2; color: #92600a; }
+.tag-legal-be { background: #ede9fe; color: #5b21b6; }
+.tag-tech { background: #e7f8ef; color: #166534; }
+.tag-brand { background: #fce7f3; color: #9d174d; }
+.tag-ops { background: #e0f2fe; color: #0c4a6e; }
+
+.decision-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid #f5f3f0; }
+.decision-row:last-child { border-bottom: none; }
+.decision-status { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; flex-shrink: 0; }
+.ds-confirmed { background: #e7f8ef; color: #166534; }
+.ds-pending { background: #fef9e7; color: #92600a; }
+.ds-default { background: #f3f4f6; color: #555; }
+.decision-name { font-size: 13px; flex: 1; }
+.decision-val { font-size: 12px; color: #888; text-align: right; }
+
+.pipeline-item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 0.5px solid #f5f3f0; }
+.pipeline-item:last-child { border-bottom: none; }
+.pipe-status { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.pipe-pending { background: #ddd; }
+.pipe-filed { background: #c8b97a; }
+.pipe-done { background: #3a9e6f; }
+.pipe-info { flex: 1; }
+.pipe-name { font-size: 13px; }
+.pipe-eta { font-size: 11px; color: #aaa; }
+.pipe-week { font-size: 11px; color: #bbb; }
+
+.progress-ring-wrap { display: flex; align-items: center; gap: 16px; padding: 4px 0; }
+.ring-label { font-size: 12px; color: #666; flex: 1; }
+.ring-bar-track { flex: 2; background: #f0ede8; border-radius: 4px; height: 6px; }
+.ring-bar-fill { background: #3a9e6f; border-radius: 4px; height: 6px; }
+.ring-pct { font-size: 12px; font-weight: 600; color: #333; width: 32px; text-align: right; }
+
+.footer { text-align: center; padding: 16px; font-size: 11px; color: #bbb; }
+
+.blocker-item { display: flex; gap: 10px; padding: 8px 0; }
+.blocker-dot { width: 6px; height: 6px; border-radius: 50%; background: #e24b4a; flex-shrink: 0; margin-top: 5px; }
+.blocker-text { font-size: 13px; color: #555; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">V<span>E</span>LNORA</div>
+    <div class="launch-badge">Launch: 23 Jul 2026</div>
+  </div>
+  <div class="week-label">Week 1 of 12 — Foundation</div>
+  <div class="phase-bar-track"><div class="phase-bar-fill" id="overallBar"></div></div>
+  <div class="phase-labels"><span>Week 1</span><span>Week 4 — Tech</span><span>Week 9 — Shipment</span><span>Week 12 — Launch</span></div>
+</div>
+
+<div class="stats-row">
+  <div class="stat"><div class="stat-val">3</div><div class="stat-lbl">Day (of 7)</div></div>
+  <div class="stat"><div class="stat-val">4</div><div class="stat-lbl">Tasks done</div></div>
+  <div class="stat"><div class="stat-val">4</div><div class="stat-lbl">Confirmed decisions</div></div>
+  <div class="stat"><div class="stat-val">32</div><div class="stat-lbl">Issues on GitHub</div></div>
+</div>
+
+<div class="main">
+
+  <!-- Week 1 checklist -->
+  <div class="card full-width">
+    <div class="card-header">
+      <div class="card-title">Week 1 checklist</div>
+      <div style="font-size:11px;color:#aaa;">3 May 2026 — Day 3</div>
+    </div>
+    <div class="week-tabs">
+      <div class="week-tab active" onclick="showWeek(1,this)">Week 1</div>
+      <div class="week-tab" onclick="showWeek(2,this)">Week 2</div>
+    </div>
+
+    <div class="card-body" id="week1-content">
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-done"></div>Day 1 — Fri 1 May &nbsp;·&nbsp; Foundation &amp; decisions</div>
+        <div class="task-item"><div class="task-check check-done">✓</div><div class="task-text done">Project structure + all strategy docs drafted</div></div>
+        <div class="task-item"><div class="task-check check-done">✓</div><div class="task-text done">Executive summary, 12-week roadmap, Week 1 plan</div></div>
+        <div class="task-item"><div class="task-check check-done">✓</div><div class="task-text done">India + Belgium legal checklists drafted</div></div>
+        <div class="task-item"><div class="task-check check-done">✓</div><div class="task-text done">Branding, finance, operations docs drafted</div></div>
+      </div>
+
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-done"></div>Day 2 — Sat 2 May &nbsp;·&nbsp; Brand &amp; GitHub</div>
+        <div class="task-item"><div class="task-check check-done">✓</div><div class="task-text done">Brand name confirmed — Velnora</div></div>
+        <div class="task-item"><div class="task-check check-done">✓</div><div class="task-text done">GitHub repo live + full commit pushed</div></div>
+        <div class="task-item"><div class="task-check check-done">✓</div><div class="task-text done">Logo concept B (tracked caps wordmark) selected</div></div>
+        <div class="task-item"><div class="task-check check-done">✓</div><div class="task-text done">Designer brief created</div></div>
+        <div class="task-item"><div class="task-check check-active"></div><div class="task-text active">Register domains (.com + .be + .in) <span class="task-tag tag-brand">domain</span></div></div>
+        <div class="task-item"><div class="task-check check-active"></div><div class="task-text active">Set up Google Workspace + aliases <span class="task-tag tag-brand">email</span></div></div>
+      </div>
+
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-active"></div>Day 3 — Sun 3 May &nbsp;·&nbsp; India incorporation kickoff</div>
+        <div class="task-item"><div class="task-check check-active"></div><div class="task-text active">Scan KYC docs for all 4 designated partners <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+        <div class="task-item"><div class="task-check check-active"></div><div class="task-text active">Order Class 3 DSC for all 4 designated partners <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+        <div class="task-item"><div class="task-check check-active"></div><div class="task-text active">File FiLLiP Part A — name reservation (Velnora International LLP) <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+        <div class="task-item"><div class="task-check check-active"></div><div class="task-text active">Apply for Udyam (MSME) registration — free &amp; instant <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+        <div class="task-item"><div class="task-check check-active"></div><div class="task-text active">Initiate company current account application <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+      </div>
+
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-pending"></div>Day 4 — Mon 4 May &nbsp;·&nbsp; Belgium incorporation kickoff</div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Confirm Belgian registered office (home or virtual) <span class="task-tag tag-legal-be">Legal BE</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Book Belgian notary appointment for BV deed <span class="task-tag tag-legal-be">Legal BE</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Draft Articles of Association <span class="task-tag tag-legal-be">Legal BE</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Pre-register on MyMinfin <span class="task-tag tag-legal-be">Legal BE</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Identify NACE-BEL codes (47.91 + 46.39) <span class="task-tag tag-legal-be">Legal BE</span></div></div>
+      </div>
+
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-pending"></div>Day 5 — Tue 5 May &nbsp;·&nbsp; Tech foundation</div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Create accounts: Vercel, Railway, Cloudflare, Sentry, Resend <span class="task-tag tag-tech">Tech</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Deploy Next.js 15 starter on Vercel <span class="task-tag tag-tech">Tech</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Deploy Medusa.js v2 starter on Railway <span class="task-tag tag-tech">Tech</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Create GitHub repos: velnora-storefront + velnora-backend <span class="task-tag tag-tech">Tech</span></div></div>
+      </div>
+
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-pending"></div>Day 6 — Wed 6 May &nbsp;·&nbsp; Suppliers &amp; operations</div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Draft 20-SKU launch catalogue <span class="task-tag tag-ops">Ops</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Identify 5–10 candidate suppliers per category <span class="task-tag tag-ops">Ops</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Send supplier inquiry emails to top 10 <span class="task-tag tag-ops">Ops</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Confirm APEDA applicability <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+      </div>
+
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-pending"></div>Day 7 — Thu 7 May &nbsp;·&nbsp; Branding &amp; weekly review</div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Brief logo designer (Fiverr) <span class="task-tag tag-brand">Brand</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Define colour palette + typography <span class="task-tag tag-brand">Brand</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Reserve social handles (IG, FB, LinkedIn, X) <span class="task-tag tag-brand">Brand</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Weekly review + commit + push to GitHub</div></div>
+      </div>
+    </div>
+
+    <div class="card-body" id="week2-content" style="display:none">
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-pending"></div>Legal — India</div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Follow up on LLP incorporation certificate <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Apply for GST registration <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Apply for IEC code <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Apply for FSSAI State Licence <span class="task-tag tag-legal-in">Legal IN</span></div></div>
+      </div>
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-pending"></div>Legal — Belgium</div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Notary signing — BV incorporation deed <span class="task-tag tag-legal-be">Legal BE</span></div></div>
+      </div>
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-pending"></div>Tech</div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Set up Razorpay sandbox <span class="task-tag tag-tech">Tech</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Set up Mollie test account <span class="task-tag tag-tech">Tech</span></div></div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Storefront wireframes + design system <span class="task-tag tag-tech">Tech</span></div></div>
+      </div>
+      <div class="day-block">
+        <div class="day-title"><div class="day-dot dot-pending"></div>Operations</div>
+        <div class="task-item"><div class="task-check check-pending"></div><div class="task-text pending">Order product samples from top 3 suppliers <span class="task-tag tag-ops">Ops</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Decisions -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Decision log</div></div>
+    <div class="card-body">
+      <div class="decision-row">
+        <div class="decision-status ds-pending">TBD</div>
+        <div class="decision-name">Brand name</div>
+        <div class="decision-val">Velnora (company)</div>
+      </div>
+      <div class="decision-row">
+        <div class="decision-status ds-confirmed">Confirmed</div>
+        <div class="decision-name">India entity</div>
+        <div class="decision-val">Velnora International LLP</div>
+      </div>
+      <div class="decision-row">
+        <div class="decision-status ds-default">Default</div>
+        <div class="decision-name">Belgium entity</div>
+        <div class="decision-val">Velnora BV/SRL</div>
+      </div>
+      <div class="decision-row">
+        <div class="decision-status ds-confirmed">Confirmed</div>
+        <div class="decision-name">Tech stack</div>
+        <div class="decision-val">Next.js 15 + Medusa v2</div>
+      </div>
+      <div class="decision-row">
+        <div class="decision-status ds-confirmed">Confirmed</div>
+        <div class="decision-name">Operating model</div>
+        <div class="decision-val">India → Belgium → EU</div>
+      </div>
+      <div class="decision-row">
+        <div class="decision-status ds-confirmed">Confirmed</div>
+        <div class="decision-name">Logo direction</div>
+        <div class="decision-val">Concept B — wordmark</div>
+      </div>
+      <div class="decision-row">
+        <div class="decision-status ds-default">Default</div>
+        <div class="decision-name">Launch SKUs</div>
+        <div class="decision-val">30 SKUs</div>
+      </div>
+      <div class="decision-row">
+        <div class="decision-status ds-default">Default</div>
+        <div class="decision-name">Budget</div>
+        <div class="decision-val">Standard €8k</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legal pipeline -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Legal pipeline</div></div>
+    <div class="card-body">
+      <div style="font-size:11px;font-weight:600;color:#bbb;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">India</div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">Class 3 DSC (×4)</div><div class="pipe-eta">T+1 day after order</div></div><div class="pipe-week">Wk 1</div></div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">FiLLiP Part A — name reservation</div><div class="pipe-eta">T+2 days</div></div><div class="pipe-week">Wk 1</div></div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">FiLLiP Part B — incorporation</div><div class="pipe-eta">T+7–10 days</div></div><div class="pipe-week">Wk 2</div></div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">GST registration</div><div class="pipe-eta">T+7 days</div></div><div class="pipe-week">Wk 2</div></div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">IEC code</div><div class="pipe-eta">T+1–3 days</div></div><div class="pipe-week">Wk 2</div></div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">FSSAI State Licence</div><div class="pipe-eta">30–60 days</div></div><div class="pipe-week">Wk 3</div></div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">APEDA RCMC</div><div class="pipe-eta">~30 days</div></div><div class="pipe-week">Wk 3</div></div>
+      <div style="font-size:11px;font-weight:600;color:#bbb;text-transform:uppercase;letter-spacing:0.05em;margin:14px 0 8px;">Belgium</div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">Notary appointment booked</div><div class="pipe-eta">Book ASAP — 2–4 wk lead</div></div><div class="pipe-week">Wk 1</div></div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">BV deed signed</div><div class="pipe-eta">At notary appointment</div></div><div class="pipe-week">Wk 2</div></div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">VAT registration</div><div class="pipe-eta">~30 days</div></div><div class="pipe-week">Wk 3</div></div>
+      <div class="pipeline-item"><div class="pipe-status pipe-pending"></div><div class="pipe-info"><div class="pipe-name">EORI number</div><div class="pipe-eta">T+1 day</div></div><div class="pipe-week">Wk 3</div></div>
+    </div>
+  </div>
+
+  <!-- Category progress -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Category progress</div></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="progress-ring-wrap"><div class="ring-label">Strategy &amp; planning</div><div class="ring-bar-track"><div class="ring-bar-fill" style="width:100%"></div></div><div class="ring-pct">100%</div></div>
+      <div class="progress-ring-wrap"><div class="ring-label">Branding</div><div class="ring-bar-track"><div class="ring-bar-fill" style="width:30%"></div></div><div class="ring-pct">30%</div></div>
+      <div class="progress-ring-wrap"><div class="ring-label">Domain &amp; email</div><div class="ring-bar-track"><div class="ring-bar-fill" style="width:0%"></div></div><div class="ring-pct">0%</div></div>
+      <div class="progress-ring-wrap"><div class="ring-label">India legal</div><div class="ring-bar-track"><div class="ring-bar-fill" style="width:5%"></div></div><div class="ring-pct">5%</div></div>
+      <div class="progress-ring-wrap"><div class="ring-label">Belgium legal</div><div class="ring-bar-track"><div class="ring-bar-fill" style="width:0%"></div></div><div class="ring-pct">0%</div></div>
+      <div class="progress-ring-wrap"><div class="ring-label">Tech platform</div><div class="ring-bar-track"><div class="ring-bar-fill" style="width:0%"></div></div><div class="ring-pct">0%</div></div>
+      <div class="progress-ring-wrap"><div class="ring-label">Suppliers &amp; ops</div><div class="ring-bar-track"><div class="ring-bar-fill" style="width:0%"></div></div><div class="ring-pct">0%</div></div>
+    </div>
+  </div>
+
+  <!-- Blockers -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Open blockers</div><div style="font-size:11px;color:#e24b4a;font-weight:600;">1 active</div></div>
+    <div class="card-body">
+      <div class="blocker-item">
+        <div class="blocker-dot"></div>
+        <div class="blocker-text">Brand name not finalised — domain + email setup on hold. Decide: use Velnora as both company + brand, or pick a separate brand name.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub + links -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Quick links</div></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+      <a href="https://github.com/MehanazMI/velnora-may01" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:#1a1a1a;padding:8px;border-radius:6px;border:0.5px solid #e8e5e0;font-size:13px;">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub repo — velnora-may01
+      </a>
+      <a href="https://github.com/users/MehanazMI/projects/1" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:#1a1a1a;padding:8px;border-radius:6px;border:0.5px solid #e8e5e0;font-size:13px;">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 1h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5zm0 6h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5zm6-6h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5zm0 6h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5z"/></svg>
+        GitHub project board — Kanban
+      </a>
+      <a href="https://github.com/MehanazMI/velnora-may01/issues" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:#1a1a1a;padding:8px;border-radius:6px;border:0.5px solid #e8e5e0;font-size:13px;">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm9 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-.25-6.25a.75.75 0 0 0-1.5 0v3.5a.75.75 0 0 0 1.5 0v-3.5z"/></svg>
+        GitHub issues — 32 open
+      </a>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">Velnora International LLP + Velnora BV &nbsp;·&nbsp; Updated 3 May 2026 &nbsp;·&nbsp; Week 1 of 12</div>
+
+<script>
+function showWeek(n, el) {
+  document.querySelectorAll('.week-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('week1-content').style.display = n === 1 ? '' : 'none';
+  document.getElementById('week2-content').style.display = n === 2 ? '' : 'none';
+}
+document.getElementById('overallBar').style.width = '8.33%';
+</script>
+</body>
+</html>
